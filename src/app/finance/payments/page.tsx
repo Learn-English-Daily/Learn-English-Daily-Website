@@ -88,6 +88,9 @@ type PaymentDocument = {
   registrationFeeAmount?: number;
   createdAt?: Date;
   financeExcluded?: boolean;
+  financeExcludedReason?: string;
+  financeExcludedAt?: Date;
+  financeExcludedByName?: string;
 };
 
 type Payment = {
@@ -113,6 +116,10 @@ type Payment = {
   registrationFeeAmount: number;
   classMode: string;
   createdAt: string;
+  financeExcluded: boolean;
+  financeExcludedReason: string;
+  financeExcludedAt: string;
+  financeExcludedByName: string;
 };
 
 type FinancePaymentSummary = {
@@ -295,7 +302,7 @@ async function getPayments(student: Student, showArchived = false, closedPeriodK
   const normalizedStudentName = normalizePaymentName(student.studentName);
   const docs = (await db
     .collection<PaymentDocument>(getStudentPaymentsCollectionName())
-    .find({ studentId: student.studentId, financeExcluded: { $ne: true } })
+    .find({ studentId: student.studentId })
     .sort({ meetingNumber: -1, meetingDate: -1 })
     .limit(200)
     .toArray()) as WithId<PaymentDocument>[];
@@ -304,7 +311,7 @@ async function getPayments(student: Student, showArchived = false, closedPeriodK
     const paymentName = normalizePaymentName(doc.studentName);
     const period = getRecordBillingPeriod(doc);
     const isClosed = period.billingPeriod ? closedPeriodKeys.has(period.billingPeriod) : false;
-    return isLikelySamePaymentName(paymentName, normalizedStudentName) && (showArchived ? isClosed : !isClosed);
+    return isLikelySamePaymentName(paymentName, normalizedStudentName) && (doc.financeExcluded === true || (showArchived ? isClosed : !isClosed));
   }).map((doc) => ({
     id: doc._id.toString(),
     meetingNumber: doc.meetingNumber || 0,
@@ -327,7 +334,11 @@ async function getPayments(student: Student, showArchived = false, closedPeriodK
     registrationFeeIncluded: doc.registrationFeeIncluded === true,
     registrationFeeAmount: doc.registrationFeeAmount || 0,
     classMode: doc.classMode || student.classMode || "",
-    createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : ""
+    createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : "",
+    financeExcluded: doc.financeExcluded === true,
+    financeExcludedReason: doc.financeExcludedReason || "",
+    financeExcludedAt: doc.financeExcludedAt ? new Date(doc.financeExcludedAt).toISOString() : "",
+    financeExcludedByName: doc.financeExcludedByName || ""
   }));
 }
 
@@ -452,8 +463,8 @@ export default async function FinancePaymentsPage({
   const { summary: financeSummary, pendingReceiptStudents } = financeOverview;
   const isGroupStudent = selectedStudent?.classType === "Basic Group";
   const payments = selectedStudent ? await getPayments(selectedStudent, showArchived, closedPeriodKeys) : [];
-  const totalPaid = payments.filter((payment) => payment.status === "Paid").reduce((sum, payment) => sum + payment.amountDue, 0);
-  const totalUnpaid = payments.filter((payment) => payment.status === "Unpaid").reduce((sum, payment) => sum + payment.amountDue, 0);
+  const totalPaid = payments.filter((payment) => !payment.financeExcluded && payment.status === "Paid").reduce((sum, payment) => sum + payment.amountDue, 0);
+  const totalUnpaid = payments.filter((payment) => !payment.financeExcluded && payment.status === "Unpaid").reduce((sum, payment) => sum + payment.amountDue, 0);
 
   return (
     <main className="min-h-screen bg-lead-soft">
@@ -635,7 +646,11 @@ export default async function FinancePaymentsPage({
                                 ? `Group payment - ${monthName(payment.billingMonth, payment.billingYear)}`
                                 : `Meeting ${payment.meetingNumber}`}
                             </h3>
-                            <span className={`rounded-lg px-3 py-1 text-xs font-bold uppercase ${statusClassName(payment.status)}`}>{payment.status}</span>
+                            {payment.financeExcluded ? (
+                              <span className="rounded-lg bg-violet-50 px-3 py-1 text-xs font-bold uppercase text-violet-700">Waived</span>
+                            ) : (
+                              <span className={`rounded-lg px-3 py-1 text-xs font-bold uppercase ${statusClassName(payment.status)}`}>{payment.status}</span>
+                            )}
                             {payment.attendanceStatus ? (
                               <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold uppercase text-lead-blue">
                                 {payment.attendanceStatus}
@@ -665,7 +680,17 @@ export default async function FinancePaymentsPage({
                             </div>
                           ) : null}
                           {payment.notes ? <p className="mt-2 text-sm leading-6 text-lead-gray">{payment.notes}</p> : null}
-                          {payment.status === "Unpaid" && !showArchived ? (
+                          {payment.financeExcluded ? (
+                            <div className="mt-3 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">
+                              <p className="font-bold">Monthly fee waived — no payment is due</p>
+                              <p className="mt-1">Reason: {payment.financeExcludedReason || "No reason recorded"}</p>
+                              <p className="mt-1 text-xs">
+                                {payment.financeExcludedAt ? `Waived ${formatDate(payment.financeExcludedAt)}` : "Waiver date not recorded"}
+                                {payment.financeExcludedByName ? ` by ${payment.financeExcludedByName}` : ""}
+                              </p>
+                            </div>
+                          ) : null}
+                          {payment.status === "Unpaid" && !payment.financeExcluded && !showArchived ? (
                             <Button asChild variant="secondary" size="sm" className="mt-3">
                               <a href={`/finance/payments/${payment.id}/request`} target="_blank" rel="noreferrer">
                                 <ReceiptText className="h-4 w-4" />
@@ -674,7 +699,7 @@ export default async function FinancePaymentsPage({
                             </Button>
                           ) : null}
                         </div>
-                        {!showArchived ? (
+                        {!showArchived && !payment.financeExcluded ? (
                         <div className="lg:min-w-[360px]">
                         <ActionFeedbackForm action={updateStudentPaymentStatus} successMessage="Payment updated successfully." preserveValuesAfterSubmit className="grid gap-2 sm:grid-cols-2">
                           <input type="hidden" name="id" value={payment.id} />

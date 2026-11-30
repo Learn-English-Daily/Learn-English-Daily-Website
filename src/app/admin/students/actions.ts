@@ -416,7 +416,8 @@ async function excludeUnpaidGroupMonthlyFee({
     {
       $set: {
         financeExcluded: true,
-        financeExcludedReason: reason || "Group student withdrawn without taking classes",
+        financeExcludedReason: reason || "Monthly group fee waived",
+        financeExclusionType: "monthly-fee-waiver",
         financeExcludedAt: now,
         financeExcludedByEmployeeId: admin.id,
         financeExcludedByName: admin.name,

@@ -470,11 +470,14 @@ export default async function EditStudentRegistrationPage({
               <p className="text-xs leading-5 text-lead-gray md:col-span-2">Changing away from Active closes unfinished scheduled classes but preserves attendance, journals, receipts, Parent QR access, and Student ID. Selected fee waivers apply only when the new status is Withdrawn.</p>
               <Button type="submit" className="md:col-span-2 md:w-fit">Update Student Status</Button>
             </form>
-            {registration.classType === "Basic Group" && registration.studentStatus !== "Active" && lifecycleWarnings.unpaidGroupInvoices.length ? (
+            {registration.classType === "Basic Group" && lifecycleWarnings.unpaidGroupInvoices.length ? (
               <ActionFeedbackForm action={waiveUnpaidGroupMonthlyFees} successMessage="The selected unpaid group fees were waived and removed from active Finance totals." className="mt-4 grid gap-3 rounded-lg border border-yellow-200 bg-yellow-50 p-4 md:grid-cols-2">
                 <input type="hidden" name="id" value={registration.id} />
                 <fieldset className="md:col-span-2">
-                  <legend className="text-sm font-bold text-lead-navy">Choose unpaid months to waive</legend>
+                  <legend className="text-sm font-bold text-lead-navy">Monthly fee waiver / temporary pause</legend>
+                  <p className="mt-1 text-xs leading-5 text-lead-gray">
+                    Use this when the student remains enrolled but should not be charged for a specific month. The student stays active, the waiver is kept in Finance history, and billing resumes normally in later months.
+                  </p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     {lifecycleWarnings.unpaidGroupInvoices.map((invoice) => (
                       <label key={invoice.month} className="flex items-center gap-3 rounded-lg border border-yellow-200 bg-white px-4 py-3 text-sm font-semibold text-lead-navy">
@@ -484,8 +487,8 @@ export default async function EditStudentRegistrationPage({
                     ))}
                   </div>
                 </fieldset>
-                <label className="grid gap-2 text-sm font-semibold text-lead-navy md:col-span-2">Reason<input name="waiverReason" required defaultValue="Withdrawn without taking classes" className="focus-ring rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-lead-navy" /></label>
-                <Button type="submit" variant="secondary" className="md:col-span-2 md:w-fit">Waive Selected Group Fees</Button>
+                <label className="grid gap-2 text-sm font-semibold text-lead-navy md:col-span-2">Reason<input name="waiverReason" required placeholder="Example: Temporary online-class pause due to internet issues" className="focus-ring rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-lead-navy" /></label>
+                <Button type="submit" variant="secondary" className="md:col-span-2 md:w-fit">Waive Selected Monthly Fees</Button>
               </ActionFeedbackForm>
             ) : null}
             <div className="mt-4 grid gap-3">
