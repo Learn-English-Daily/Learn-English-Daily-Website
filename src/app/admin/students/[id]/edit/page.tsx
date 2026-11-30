@@ -417,14 +417,40 @@ export default async function EditStudentRegistrationPage({
             </div>
           </form>
 
-          <div className="mt-8 border-t border-slate-200 pt-6">
-            <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-lead-blue"><UserRoundCheck className="h-5 w-5" /></span>
-              <div>
-                <h2 className="font-heading text-xl font-bold text-lead-navy">Student Lifecycle</h2>
-                <p className="mt-1 text-sm text-lead-gray">Pause, complete, withdraw, deactivate, or reactivate this student without deleting their records.</p>
-              </div>
-            </div>
+          {registration.classType === "Basic Group" && lifecycleWarnings.unpaidGroupInvoices.length ? (
+            <ActionFeedbackForm action={waiveUnpaidGroupMonthlyFees} successMessage="The selected unpaid group fees were waived and removed from active Finance totals." className="mt-8 grid gap-3 border-t border-slate-200 pt-6 md:grid-cols-2">
+              <input type="hidden" name="id" value={registration.id} />
+              <fieldset className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 md:col-span-2">
+                <legend className="px-1 font-heading text-xl font-bold text-lead-navy">Monthly fee waiver / temporary pause</legend>
+                <p className="mt-1 text-sm leading-6 text-lead-gray">
+                  Use this when the student remains enrolled but should not be charged for a specific month. The student stays active, the waiver is kept in Finance history, and billing resumes normally in later months.
+                </p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {lifecycleWarnings.unpaidGroupInvoices.map((invoice) => (
+                    <label key={invoice.month} className="flex items-center gap-3 rounded-lg border border-yellow-200 bg-white px-4 py-3 text-sm font-semibold text-lead-navy">
+                      <input name="waiveBillingMonths" value={invoice.month} type="checkbox" className="h-4 w-4 accent-lead-blue" />
+                      <span>{formatBillingMonth(invoice.month)} <span className="font-normal text-lead-gray">({formatRupiah(invoice.amountDue)})</span></span>
+                    </label>
+                  ))}
+                </div>
+                <label className="mt-3 grid gap-2 text-sm font-semibold text-lead-navy">Reason<input name="waiverReason" required placeholder="Example: Temporary online-class pause due to internet issues" className="focus-ring rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-lead-navy" /></label>
+                <Button type="submit" variant="secondary" className="mt-3">Waive Selected Monthly Fees</Button>
+              </fieldset>
+            </ActionFeedbackForm>
+          ) : null}
+
+          <details className="group mt-8 border-t border-slate-200 pt-6">
+            <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg p-2 transition hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+              <span className="flex items-start gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-lead-blue"><UserRoundCheck className="h-5 w-5" /></span>
+                <span>
+                  <span className="block font-heading text-xl font-bold text-lead-navy">Student Lifecycle</span>
+                  <span className="mt-1 block text-sm text-lead-gray">Pause, complete, withdraw, deactivate, or reactivate this student without deleting their records.</span>
+                </span>
+              </span>
+              <span className="shrink-0 rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold uppercase text-lead-navy group-open:hidden">Expand</span>
+              <span className="hidden shrink-0 rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold uppercase text-lead-navy group-open:inline">Collapse</span>
+            </summary>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <p className={`rounded-lg p-3 text-sm font-semibold ${lifecycleWarnings.futureSessions ? "bg-yellow-50 text-yellow-800" : "bg-slate-50 text-lead-gray"}`}>
                 {lifecycleWarnings.futureSessions} unfinished scheduled class{lifecycleWarnings.futureSessions === 1 ? "" : "es"}
@@ -470,27 +496,6 @@ export default async function EditStudentRegistrationPage({
               <p className="text-xs leading-5 text-lead-gray md:col-span-2">Changing away from Active closes unfinished scheduled classes but preserves attendance, journals, receipts, Parent QR access, and Student ID. Selected fee waivers apply only when the new status is Withdrawn.</p>
               <Button type="submit" className="md:col-span-2 md:w-fit">Update Student Status</Button>
             </form>
-            {registration.classType === "Basic Group" && lifecycleWarnings.unpaidGroupInvoices.length ? (
-              <ActionFeedbackForm action={waiveUnpaidGroupMonthlyFees} successMessage="The selected unpaid group fees were waived and removed from active Finance totals." className="mt-4 grid gap-3 rounded-lg border border-yellow-200 bg-yellow-50 p-4 md:grid-cols-2">
-                <input type="hidden" name="id" value={registration.id} />
-                <fieldset className="md:col-span-2">
-                  <legend className="text-sm font-bold text-lead-navy">Monthly fee waiver / temporary pause</legend>
-                  <p className="mt-1 text-xs leading-5 text-lead-gray">
-                    Use this when the student remains enrolled but should not be charged for a specific month. The student stays active, the waiver is kept in Finance history, and billing resumes normally in later months.
-                  </p>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    {lifecycleWarnings.unpaidGroupInvoices.map((invoice) => (
-                      <label key={invoice.month} className="flex items-center gap-3 rounded-lg border border-yellow-200 bg-white px-4 py-3 text-sm font-semibold text-lead-navy">
-                        <input name="waiveBillingMonths" value={invoice.month} type="checkbox" className="h-4 w-4 accent-lead-blue" />
-                        <span>{formatBillingMonth(invoice.month)} <span className="font-normal text-lead-gray">({formatRupiah(invoice.amountDue)})</span></span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <label className="grid gap-2 text-sm font-semibold text-lead-navy md:col-span-2">Reason<input name="waiverReason" required placeholder="Example: Temporary online-class pause due to internet issues" className="focus-ring rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-normal text-lead-navy" /></label>
-                <Button type="submit" variant="secondary" className="md:col-span-2 md:w-fit">Waive Selected Monthly Fees</Button>
-              </ActionFeedbackForm>
-            ) : null}
             <div className="mt-4 grid gap-3">
               {registration.statusHistory.map((entry, index) => (
                 <div key={`${entry.changedAt}-${index}`} className="rounded-lg border border-slate-200 bg-white p-4">
@@ -504,7 +509,7 @@ export default async function EditStudentRegistrationPage({
               ))}
               {!registration.statusHistory.length ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-lead-gray">No status changes recorded yet.</p> : null}
             </div>
-          </div>
+          </details>
 
           <div className="mt-8 border-t border-slate-200 pt-6">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
