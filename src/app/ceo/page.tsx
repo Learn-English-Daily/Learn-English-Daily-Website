@@ -11,7 +11,6 @@ import {
   GraduationCap,
   Bot,
   RefreshCcw,
-  Star,
   UserPlus,
   Users,
   Video,
@@ -259,10 +258,6 @@ async function getDashboardData(period: Period) {
   const periodStudents = students.filter((student) => matchesRange(student.createdAt ? jakartaDateKey(new Date(student.createdAt)) : ""));
   const periodLeads = leads.filter((lead) => matchesRange(lead.createdAt ? jakartaDateKey(new Date(lead.createdAt)) : ""));
   const periodReviews = reviews.filter((review) => matchesRange(review.createdAt ? jakartaDateKey(new Date(review.createdAt)) : ""));
-  const approvedReviews = periodReviews.filter((review) => review.status === "approved" && typeof review.rating === "number");
-  const averageRating = approvedReviews.length
-    ? approvedReviews.reduce((sum, review) => sum + (review.rating || 0), 0) / approvedReviews.length
-    : 0;
   const attendedClasses = periodAttendance.filter((record) => record.status === "Present" || record.status === "Late").length;
   const pendingReviews = periodReviews.filter((review) => review.status === "pending");
   const missingJournals = periodAttendance.filter((record) => !record.notes?.trim());
@@ -466,7 +461,7 @@ async function getDashboardData(period: Period) {
       attendanceRate,
       revenue,
       outstandingAmount,
-      averageRating,
+      groupClassesRecorded: groupClassesCompleted.length,
       attendedClasses
     },
     actions: {
@@ -614,7 +609,7 @@ export default async function CeoDashboardPage({
           <Kpi icon={Clock} label="1-to-1 classes scheduled" value={String(data.kpis.scheduledClasses)} detail={`${data.actions.sessionsNeedingAttendance} need attendance`} color="text-blue-600" />
           <Kpi icon={WalletCards} label="Revenue collected" value={formatRupiah(data.kpis.revenue)} detail={data.range.label} color="text-emerald-600" />
           <Kpi icon={CircleDollarSign} label="Outstanding" value={formatRupiah(data.kpis.outstandingAmount)} detail="Current unpaid balance" color="text-yellow-700" />
-          <Kpi icon={Star} label="Average rating" value={data.kpis.averageRating ? data.kpis.averageRating.toFixed(1) : "N/A"} detail="Approved reviews" color="text-yellow-600" />
+          <Kpi icon={CalendarCheck} label="Group classes recorded" value={String(data.kpis.groupClassesRecorded)} detail={data.range.label} color="text-yellow-600" />
           <Kpi icon={CheckCircle2} label="Present + late" value={String(data.kpis.attendedClasses)} detail={data.range.label} color="text-emerald-600" />
         </section>
 
