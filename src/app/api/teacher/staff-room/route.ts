@@ -52,6 +52,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  if (action === "position") {
+    const x = Number(body.x);
+    const y = Number(body.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return NextResponse.json({ error: "Invalid position" }, { status: 400 });
+    await db.collection(getStaffPresenceCollectionName()).updateOne(
+      { teacherId: teacher.id },
+      { $set: { teacherName: teacher.name, state: "online", positionX: Math.max(4, Math.min(96, x)), positionY: Math.max(10, Math.min(94, y)), lastSeenAt: now, expiresAt: new Date(now.getTime() + 95_000), updatedAt: now }, $setOnInsert: { createdAt: now } },
+      { upsert: true }
+    );
+    return NextResponse.json({ ok: true });
+  }
+
   if (action === "status") {
     const status = text(body.status, 30);
     if (!staffRoomManualStatuses.includes(status as (typeof staffRoomManualStatuses)[number])) return NextResponse.json({ error: "Invalid status" }, { status: 400 });

@@ -31,9 +31,10 @@ export type StaffRoomTeacher = {
   nextClassAt: string;
   classEndsAt: string;
   avatar: TeacherEngagementDocument | null;
+  position: { x: number; y: number };
 };
 
-type PresenceDocument = { teacherId: string; state?: "online" | "idle"; lastSeenAt?: Date; expiresAt?: Date };
+type PresenceDocument = { teacherId: string; state?: "online" | "idle"; lastSeenAt?: Date; expiresAt?: Date; positionX?: number; positionY?: number };
 type MessageDocument = { senderId: string; senderName: string; recipientId: string; recipientName: string; body: string; createdAt: Date; readAt?: Date };
 type AnnouncementDocument = { title?: string; body?: string; kind?: string; startsAt?: Date; expiresAt?: Date; active?: boolean; createdAt?: Date };
 type MeetRecord = { recordKey?: string; actualStartAt?: string; actualEndAt?: string };
@@ -59,6 +60,11 @@ function jakartaDateKey(date = new Date()) {
 }
 
 function timeValue(value?: string) { const parsed = value ? new Date(value).getTime() : NaN; return Number.isFinite(parsed) ? parsed : 0; }
+
+function defaultPosition(teacherId: string, index: number) {
+  const seed = [...teacherId].reduce((sum, character) => sum + character.charCodeAt(0), 0);
+  return { x: 38 + ((seed + index * 17) % 48), y: 45 + ((seed * 3 + index * 11) % 40) };
+}
 
 function publicAvatar(profile: TeacherEngagementDocument | null): TeacherEngagementDocument | null {
   if (!profile) return null;
@@ -119,7 +125,7 @@ export async function getStaffRoomSnapshot(db: Db, currentTeacher: TeacherOption
   const presenceById = new Map(presences.map((presence) => [presence.teacherId, presence]));
   const nowMs = now.getTime();
 
-  const roomTeachers: StaffRoomTeacher[] = teachers.map((teacher) => {
+  const roomTeachers: StaffRoomTeacher[] = teachers.map((teacher, teacherIndex) => {
     const profile = profileById.get(teacher.id) || null;
     const presenceDoc = presenceById.get(teacher.id);
     const presence = presenceDoc ? (presenceDoc.state === "idle" ? "idle" : "online") : "offline";
@@ -139,10 +145,18 @@ export async function getStaffRoomSnapshot(db: Db, currentTeacher: TeacherOption
     else if (current) { activity = "Scheduled to Teach"; zone = "teaching"; }
     else if (next && timeValue(next.start) - nowMs <= 15 * 60_000) activity = "Class Starting Soon";
     const mood = profile?.staffRoomMoodHidden ? null : moodDetails(profile?.mood || "");
+    const fallback = defaultPosition(teacher.id, teacherIndex);
+    const savedPosition = {
+      x: Math.max(4, Math.min(96, presenceDoc?.positionX ?? fallback.x)),
+      y: Math.max(10, Math.min(94, presenceDoc?.positionY ?? fallback.y))
+    };
+    const teachingPosition = { x: 12 + (teacherIndex % 4) * 12, y: 22 + Math.floor((teacherIndex % 8) / 4) * 12 };
+    const preparationPosition = { x: 72 + (teacherIndex % 3) * 8, y: 25 + Math.floor((teacherIndex % 6) / 3) * 12 };
     return {
       id: teacher.id, name: teacher.name, presence, activity, zone, mood: mood ? { emoji: mood.emoji, label: mood.label } : null,
       statusMessage: profile?.staffRoomStatusMessage || "", manualStatus,
-      nextClassAt: next?.start || "", classEndsAt: current?.end || "", avatar: publicAvatar(profile)
+      nextClassAt: next?.start || "", classEndsAt: current?.end || "", avatar: publicAvatar(profile),
+      position: zone === "teaching" ? teachingPosition : zone === "preparation" ? preparationPosition : savedPosition
     };
   });
 
