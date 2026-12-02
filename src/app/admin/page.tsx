@@ -365,7 +365,7 @@ export default async function AdminDashboardPage() {
               <h2 className="font-heading text-xl font-extrabold text-lead-navy">Quick actions</h2>
               <div className="mt-4 grid gap-3">
                 <QuickAction href={groupOnly ? "/admin/sessions?type=group" : "/admin/sessions"} label={groupOnly ? "Schedule group classes" : "Schedule class"} icon={CalendarClock} />
-                {groupOnly ? <QuickAction href="/admin/batches" label="Manage batches" icon={Layers3} /> : <QuickAction href="/admin/attendance" label="Monitor attendance" icon={CalendarCheck} />}
+                {groupOnly ? <QuickAction href="/admin/batches" label="Manage batches" icon={Layers3} /> : <QuickAction href="/admin/attendance" label="Open class operations" icon={CalendarCheck} />}
                 <QuickAction href="/admin/students" label={groupOnly ? "View group students" : "View students"} icon={Users} />
                 {!groupOnly ? <QuickAction href="/admin/inquiries" label="View inquiries" icon={Inbox} /> : null}
               </div>

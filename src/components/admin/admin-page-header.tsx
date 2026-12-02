@@ -21,7 +21,7 @@ const adminNavItems: Array<{
 }> = [
   { key: "dashboard", label: "Dashboard", href: "/admin", helper: "Daily overview", icon: Gauge },
   { key: "sessions", label: "Sessions", href: "/admin/sessions", helper: "Class schedule", icon: CalendarClock },
-  { key: "attendance", label: "Attendance", href: "/admin/attendance", helper: "Meeting records", icon: CalendarCheck },
+  { key: "attendance", label: "Class Operations", href: "/admin/attendance", helper: "Attendance & journals", icon: CalendarCheck },
   { key: "students", label: "Students", href: "/admin/students", helper: "Registrations", icon: Users },
   { key: "teachers", label: "Teachers", href: "/admin/teachers", helper: "Team overview", icon: GraduationCap },
   { key: "batches", label: "Batches", href: "/admin/batches", helper: "Group classes", icon: Layers3 },

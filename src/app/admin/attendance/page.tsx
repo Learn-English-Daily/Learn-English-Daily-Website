@@ -477,8 +477,8 @@ export default async function AdminAttendancePage({
       <main className="grid min-h-screen place-items-center bg-[linear-gradient(135deg,#eff6ff_0%,#ffffff_50%,#fff7d6_100%)] px-4 py-10">
         <Card className="w-full max-w-md p-8 shadow-soft">
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-lead-blue">LEAD Admin</p>
-          <h1 className="mt-4 font-heading text-3xl font-extrabold text-lead-navy">Attendance monitoring</h1>
-          <p className="mt-3 leading-7 text-lead-gray">Sign in to monitor attendance completion and student records.</p>
+          <h1 className="mt-4 font-heading text-3xl font-extrabold text-lead-navy">Class Operations</h1>
+          <p className="mt-3 leading-7 text-lead-gray">Sign in to monitor class completion, attendance, journals, and student records.</p>
           <AdminLoginForm />
         </Card>
       </main>
@@ -508,8 +508,8 @@ export default async function AdminAttendancePage({
     <main className="min-h-screen bg-lead-soft">
       <AdminPageHeader
         active="attendance"
-        title="Attendance monitoring"
-        description="Read-only oversight of teacher attendance, missing journals, and student history. Teachers own attendance entry."
+        title="Class Operations"
+        description="Monitor class completion, attendance, missing journals, and student history. Teachers own attendance entry."
         userName={admin?.name}
         username={admin?.username}
         logoutAction={logoutAdmin}
@@ -720,8 +720,8 @@ function GroupAttendanceAdminPage({
     <main className="min-h-screen bg-lead-soft">
       <AdminPageHeader
         active="attendance"
-        title="Group attendance monitoring"
-        description="Read-only oversight of group-class attendance and student history. Teachers own attendance entry."
+        title="Group Class Operations"
+        description="Monitor group-class completion, attendance, and student history. Teachers own attendance entry."
         userName={admin?.name}
         username={admin?.username}
         logoutAction={logoutAdmin}

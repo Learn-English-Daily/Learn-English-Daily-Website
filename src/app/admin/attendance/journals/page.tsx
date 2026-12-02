@@ -172,7 +172,7 @@ export default async function AllAdminJournalsPage({
 
       <section className="container-shell grid gap-6 py-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
         <Card className="p-5 lg:sticky lg:top-5">
-          <Button asChild variant="secondary" className="mb-5 w-full"><Link href="/admin/attendance"><ArrowLeft className="h-4 w-4" /> Attendance</Link></Button>
+          <Button asChild variant="secondary" className="mb-5 w-full"><Link href="/admin/attendance"><ArrowLeft className="h-4 w-4" /> Class Operations</Link></Button>
           <div className="flex items-center gap-3"><UserRound className="h-5 w-5 text-lead-blue" /><h2 className="font-heading text-xl font-bold text-lead-navy">Select Student</h2></div>
           <p className="mt-2 text-sm leading-6 text-lead-gray">Only students with completed journals are listed.</p>
           {studentSummaries.length ? (
