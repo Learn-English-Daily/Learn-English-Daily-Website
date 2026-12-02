@@ -7,8 +7,8 @@ import {
   CalendarClock,
   Inbox,
   Layers3,
+  BookOpenCheck,
   Radio,
-  Star,
   Users
 } from "lucide-react";
 import type { WithId } from "mongodb";
@@ -31,7 +31,6 @@ import {
 } from "@/lib/batch-class-sessions";
 import { getMongoDb } from "@/lib/mongodb";
 import { getMeetMonitoringCollectionName } from "@/lib/google-meet-monitoring";
-import { getReviewCollectionName } from "@/lib/reviews";
 import { getBatchesCollectionName } from "@/lib/assessments";
 import { getStudentAttendanceCollectionName } from "@/lib/attendance";
 import { getActiveStudentFilter, getStudentRegistrationCollectionName, getTrialStudentFilter } from "@/lib/student-registration";
@@ -46,13 +45,6 @@ type LeadDocument = {
   createdAt?: Date;
 };
 
-type ReviewDocument = {
-  status?: string;
-  name?: string;
-  rating?: number;
-  createdAt?: Date;
-};
-
 type AttendanceDocument = {
   studentId?: string;
   studentName?: string;
@@ -63,6 +55,8 @@ type AttendanceDocument = {
   startTime?: string;
   endTime?: string;
   teacherNames?: string[];
+  status?: string;
+  notes?: string | null;
 };
 
 type DashboardData = {
@@ -80,7 +74,7 @@ type DashboardData = {
   }>;
   needsAttendance: number;
   newInquiries: number;
-  pendingReviews: number;
+  missingJournals: number;
   currentStudents: number;
   trialStudents: number;
   activeBatches: number;
@@ -140,7 +134,7 @@ async function getDashboardData(groupOnly: boolean): Promise<DashboardData> {
     privateTodayAttendanceDocs,
     groupSessionDocs,
     newInquiries,
-    pendingReviews,
+    missingJournals,
     currentStudents,
     trialStudents,
     activeBatches,
@@ -170,7 +164,10 @@ async function getDashboardData(groupOnly: boolean): Promise<DashboardData> {
       .limit(500)
       .toArray() as Promise<WithId<BatchClassSessionDocument>[]>,
     groupOnly ? Promise.resolve(0) : db.collection<LeadDocument>(leadsCollectionName).countDocuments(),
-    groupOnly ? Promise.resolve(0) : db.collection<ReviewDocument>(getReviewCollectionName()).countDocuments({ status: "pending" }),
+    groupOnly ? Promise.resolve(0) : db.collection<AttendanceDocument>(getStudentAttendanceCollectionName()).countDocuments({
+      status: { $in: ["Present", "Late"] },
+      $or: [{ notes: { $exists: false } }, { notes: null }, { notes: "" }, { notes: { $regex: "^\\s*$" } }]
+    }),
     db.collection(getStudentRegistrationCollectionName()).countDocuments(groupOnly ? { $and: [getActiveStudentFilter(), { classType: "Basic Group" }] } : getActiveStudentFilter()),
     groupOnly ? Promise.resolve(0) : db.collection(getStudentRegistrationCollectionName()).countDocuments(getTrialStudentFilter()),
     db.collection(getBatchesCollectionName()).countDocuments({ status: "active", ...(groupOnly ? { $or: [{ batchType: "Basic Group" }, { batchType: { $exists: false } }] } : {}) }),
@@ -259,7 +256,7 @@ async function getDashboardData(groupOnly: boolean): Promise<DashboardData> {
     todaySessions,
     needsAttendance,
     newInquiries,
-    pendingReviews,
+    missingJournals,
     currentStudents,
     trialStudents,
     activeBatches,
@@ -324,7 +321,7 @@ export default async function AdminDashboardPage() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <DashboardKpi icon={CalendarClock} label="Today's classes" value={data.todaySessions.length} detail="Scheduled for today" href="/admin/sessions" />
           <DashboardKpi icon={AlertCircle} label="Need attendance" value={data.needsAttendance} detail="Past classes not closed" href="/admin/sessions" tone="rose" />
-          {groupOnly ? <DashboardKpi icon={Layers3} label="Active batches" value={data.activeBatches} detail="Current group batches" href="/admin/batches" tone="blue" /> : <DashboardKpi icon={Star} label="Pending reviews" value={data.pendingReviews} detail="Waiting approval" href="/admin/reviews" tone="blue" />}
+          {groupOnly ? <DashboardKpi icon={Layers3} label="Active batches" value={data.activeBatches} detail="Current group batches" href="/admin/batches" tone="blue" /> : <DashboardKpi icon={BookOpenCheck} label="Missing journals" value={data.missingJournals} detail="Present or late classes without journals" href="/admin/attendance" tone="blue" />}
           <DashboardKpi icon={Users} label={groupOnly ? "Group students" : "Current students"} value={data.currentStudents} detail="Active registrations" href="/admin/students" tone="blue" />
         </div>
 
