@@ -4,10 +4,13 @@ import { redirect } from "next/navigation";
 import { BookOpenCheck, CalendarClock, GraduationCap, Heart, Mail, MessageCircle, Users } from "lucide-react";
 import type { WithId } from "mongodb";
 import { logoutAdmin } from "@/app/admin/actions";
+import { createStaffAnnouncement, removeStaffAnnouncement } from "@/app/admin/teachers/actions";
 import { AdminLoginForm } from "@/app/admin/login-form";
 import { avatarSettings, TeacherAvatar } from "@/app/teacher/teacher-avatar";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ActionFeedbackForm } from "@/components/admin/action-feedback-form";
 import { ADMIN_SESSION_COOKIE, getAuthenticatedAdmin, isAdminConfigured, isValidAdminSession } from "@/lib/admin-auth";
 import { isGroupStudentAdminSession } from "@/lib/admin-permissions";
 import { getStudentAttendanceCollectionName } from "@/lib/attendance";
@@ -20,6 +23,7 @@ import { getMongoDb } from "@/lib/mongodb";
 import { getActiveStudentFilter, getStudentRegistrationCollectionName } from "@/lib/student-registration";
 import { employeeTeacherId } from "@/lib/teachers";
 import { getTeacherEngagementCollectionName, moodDetails, type TeacherEngagementDocument } from "@/lib/teacher-engagement";
+import { getStaffAnnouncementsCollectionName } from "@/lib/staff-room";
 
 export const dynamic = "force-dynamic";
 
@@ -120,6 +124,12 @@ async function getTeacherOverview() {
   });
 }
 
+async function getStaffAnnouncements() {
+  const db = await getMongoDb();
+  const docs = await db.collection<{ title?: string; body?: string; active?: boolean; expiresAt?: Date; createdAt?: Date }>(getStaffAnnouncementsCollectionName()).find({ active: { $ne: false } }).sort({ createdAt: -1 }).limit(10).toArray();
+  return docs.map((item) => ({ id: item._id.toString(), title: item.title || "Staff notice", body: item.body || "", expiresAt: item.expiresAt }));
+}
+
 export default async function AdminTeachersPage() {
   noStore();
   const cookieStore = await cookies();
@@ -129,7 +139,7 @@ export default async function AdminTeachersPage() {
   }
   if (isGroupStudentAdminSession(session)) redirect("/admin/batches");
 
-  const [teachers, admin] = await Promise.all([getTeacherOverview(), getAuthenticatedAdmin()]);
+  const [teachers, admin, announcements] = await Promise.all([getTeacherOverview(), getAuthenticatedAdmin(), getStaffAnnouncements()]);
   const activeTeachers = teachers.filter((teacher) => teacher.status.toLowerCase() !== "inactive");
   const totalStudents = activeTeachers.reduce((sum, teacher) => sum + teacher.assignedStudents, 0);
   const totalNeedsAttendance = activeTeachers.reduce((sum, teacher) => sum + teacher.needsAttendance, 0);
@@ -139,6 +149,19 @@ export default async function AdminTeachersPage() {
   return <main className="min-h-screen bg-lead-soft">
     <AdminPageHeader active="teachers" title="Teachers" description="Teacher profiles, current workload, operational follow-ups, and recent activity for staffing decisions." userName={admin?.name} username={admin?.username} logoutAction={logoutAdmin} />
     <section className="container-shell grid gap-6 py-8">
+      <Card className="p-5">
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1fr_1.2fr]">
+          <div><p className="text-xs font-black uppercase tracking-[.14em] text-lead-blue">Virtual Staff Room</p><h2 className="mt-1 font-heading text-xl font-extrabold text-lead-navy">Staff noticeboard</h2><p className="mt-2 text-sm text-lead-gray">Publish operational announcements for all teachers. Private teacher messages remain private and are not visible here.</p>
+            <ActionFeedbackForm action={createStaffAnnouncement} successMessage="Announcement published." className="mt-4 grid gap-3">
+              <input name="title" required maxLength={100} placeholder="Announcement title" className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <textarea name="body" required maxLength={500} rows={3} placeholder="Message for the teaching team" className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <label className="grid gap-1 text-xs font-bold text-lead-gray">Optional expiry date<input name="expiresDate" type="date" className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-lead-navy" /></label>
+              <Button type="submit" className="w-fit">Publish to Staff Room</Button>
+            </ActionFeedbackForm>
+          </div>
+          <div className="grid content-start gap-3">{announcements.map((item) => <div key={item.id} className="rounded-xl border border-yellow-200 bg-yellow-50 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-bold text-lead-navy">{item.title}</p><p className="mt-1 text-sm text-lead-gray">{item.body}</p>{item.expiresAt ? <p className="mt-2 text-xs font-semibold text-amber-800">Expires {formatDate(item.expiresAt)}</p> : null}</div><ActionFeedbackForm action={removeStaffAnnouncement} successMessage="Announcement removed."><input type="hidden" name="id" value={item.id}/><Button type="submit" variant="secondary" size="sm">Remove</Button></ActionFeedbackForm></div></div>)}{!announcements.length ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-lead-gray">No active staff announcements.</p> : null}</div>
+        </div>
+      </Card>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Summary icon={GraduationCap} label="Active teachers" value={activeTeachers.length} />
         <Summary icon={Users} label="Students in schedule" value={totalStudents} />

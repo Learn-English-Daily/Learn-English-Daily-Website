@@ -61,6 +61,9 @@ export type TeacherEngagementDocument = {
   avatarOutfitColor?: string;
   avatarAccessory?: string;
   classroomTheme?: string;
+  staffRoomStatus?: string;
+  staffRoomStatusMessage?: string;
+  staffRoomMoodHidden?: boolean;
   challengeDates?: string[];
   challengeAnswers?: Record<string, string>;
   createdAt?: Date;
