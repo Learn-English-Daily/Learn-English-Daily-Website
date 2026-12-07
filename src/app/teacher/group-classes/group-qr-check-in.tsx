@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
+import { DecodeHintType } from "@zxing/library";
 import { Camera, CameraOff, CheckCircle2, QrCode, RefreshCw, Users, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -25,9 +26,19 @@ export function GroupQrCheckIn({ sessionId, batchName, meetingNumber, roster, in
 
   useEffect(() => {
     if (!running || !videoRef.current) return;
-    const reader = new BrowserQRCodeReader();
+    const hints = new Map<DecodeHintType, unknown>();
+    hints.set(DecodeHintType.TRY_HARDER, true);
+    const reader = new BrowserQRCodeReader(hints, { delayBetweenScanAttempts: 120, delayBetweenScanSuccess: 900 });
     let active = true;
-    reader.decodeFromVideoDevice(undefined, videoRef.current, async (result) => {
+    setMessage("Camera ready. Hold the QR code steady inside the yellow square.");
+    reader.decodeFromConstraints({
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      }
+    }, videoRef.current, async (result) => {
       if (!active || !result || processingRef.current) return;
       processingRef.current = true;
       try {
