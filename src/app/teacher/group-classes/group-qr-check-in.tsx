@@ -44,13 +44,14 @@ export function GroupQrCheckIn({ sessionId, batchName, meetingNumber, roster, in
       } else {
         setCheckIns((current) => current.some((entry) => entry.studentId === data.student?.studentId) ? current : [...current, data.student!]);
         setTone("success"); setMessage(`${data.student.studentName} — attendance recorded!`);
+        router.refresh();
         try { const context = new AudioContext(); const oscillator = context.createOscillator(); oscillator.frequency.value = 880; oscillator.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + .14); } catch {}
       }
     } catch {
       setTone("error"); setMessage("Connection problem. Keep the manual attendance option as the fallback.");
     }
     setTimeout(() => { processingRef.current = false; }, 1300);
-  }, [sessionId]);
+  }, [router, sessionId]);
 
   useEffect(() => {
     if (!running || !videoRef.current) return;
