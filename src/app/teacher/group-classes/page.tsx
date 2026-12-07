@@ -30,6 +30,11 @@ function defaultGroupAttendance(session: BatchClassSessionDocument, studentId: s
   return session.selfCheckIns.some((entry) => entry.studentId === studentId) ? "Present" : "Absent";
 }
 
+function attendanceReviewRoster(session: BatchClassSessionDocument) {
+  const checkedInIds = new Set((session.selfCheckIns || []).map((entry) => entry.studentId));
+  return [...session.studentSnapshot].sort((left, right) => Number(checkedInIds.has(right.studentId)) - Number(checkedInIds.has(left.studentId)));
+}
+
 async function authenticatedTeacher() {
   const cookieStore = await cookies();
   const teacherId = cookieStore.get(TEACHER_ID_COOKIE)?.value || "";
@@ -134,8 +139,9 @@ export default async function TeacherGroupClassesPage() {
         </div>
 
         <div className="grid gap-5">
-          {open.map((session) => (
-            <Card id={`group-session-${session._id.toString()}`} key={session._id.toString()} className="scroll-mt-6 overflow-hidden">
+          {open.map((session) => {
+            const reviewRoster = attendanceReviewRoster(session);
+            return <Card id={`group-session-${session._id.toString()}`} key={session._id.toString()} className="scroll-mt-6 overflow-hidden">
               <div className="border-b border-blue-100 bg-blue-50 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div><h2 className="font-heading text-xl font-extrabold text-lead-navy">{session.batchName} / Meeting {session.meetingNumber}</h2><p className="mt-1 text-sm text-lead-gray">{displayDate(session.sessionDate)} / {session.startTime} - {session.endTime} WIB / {session.classMode || "Offline"}{session.topic ? ` / ${session.topic}` : ""}</p></div>
@@ -144,7 +150,7 @@ export default async function TeacherGroupClassesPage() {
               </div>
               <ActionFeedbackForm action={saveBatchClassAttendance} successMessage="Group attendance and class progress saved." className="p-5">
                 <input type="hidden" name="sessionId" value={session._id.toString()} />
-                <input type="hidden" name="rosterStudentIds" value={JSON.stringify(session.studentSnapshot.map((student) => student.studentId))} />
+                <input type="hidden" name="rosterStudentIds" value={JSON.stringify(reviewRoster.map((student) => student.studentId))} />
                 <label className="mb-5 grid gap-2 text-sm font-bold text-lead-navy">
                   Class topic <span className="font-normal text-lead-gray">This will be shown in the parent portal.</span>
                   <input
@@ -160,7 +166,7 @@ export default async function TeacherGroupClassesPage() {
                   <table className="w-full min-w-[1250px] text-left text-sm">
                     <thead className="text-xs uppercase tracking-[0.12em] text-lead-gray"><tr><th className="pb-3">Student</th><th className="pb-3">Attendance</th><th className="pb-3">Stars</th><th className="pb-3">Minutes Late</th><th className="pb-3">Communication</th><th className="pb-3">English Skills</th><th className="pb-3">Creativity</th><th className="pb-3">Learning Habits</th></tr></thead>
                     <tbody className="divide-y divide-slate-100">
-                      {session.studentSnapshot.map((student, index) => (
+                      {reviewRoster.map((student, index) => (
                         <tr key={student.studentId}><td className="py-3 pr-3"><p className="font-bold text-lead-navy">{student.studentName}</p><p className="text-xs text-lead-gray">{student.studentId}{session.selfCheckIns?.some((entry) => entry.studentId === student.studentId) ? " · QR checked in" : ""}</p></td><td className="py-3 pr-3"><select name={`attendance_${index}`} defaultValue={defaultGroupAttendance(session, student.studentId)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2">{assessmentAttendanceStatuses.map((status) => <option key={status}>{status}</option>)}</select></td><td className="py-3 pr-3"><select name={`stars_${index}`} defaultValue="0" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2">{[0,1,2,3,4,5].map((stars) => <option key={stars} value={stars}>{stars} stars</option>)}</select></td><td className="py-3 pr-3"><input name={`late_${index}`} type="number" min={0} max={240} defaultValue={0} className="w-full rounded-lg border border-slate-200 px-3 py-2" /></td>{["communication","englishSkills","creativity","learningHabits"].map((metric) => <td key={metric} className="py-3 pr-3"><select name={`${metric}_${index}`} defaultValue="0" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2">{[0,1,2,3,4,5].map((rating) => <option key={rating} value={rating}>{rating} stars</option>)}</select></td>)}</tr>
                       ))}
                     </tbody>
@@ -168,8 +174,8 @@ export default async function TeacherGroupClassesPage() {
                 </div>
                 <Button type="submit" className="mt-5 w-full sm:w-auto">Save Group Attendance</Button></>} />
               </ActionFeedbackForm>
-            </Card>
-          ))}
+            </Card>;
+          })}
           {!open.length ? <Card className="p-8 text-center"><CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" /><h2 className="mt-3 font-heading text-xl font-bold text-lead-navy">No group attendance pending</h2><p className="mt-2 text-sm text-lead-gray">Classes appear here only after their end time.</p></Card> : null}
         </div>
 
