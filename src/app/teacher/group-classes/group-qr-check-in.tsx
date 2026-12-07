@@ -31,7 +31,7 @@ export function GroupQrCheckIn({ sessionId, batchName, meetingNumber, roster, in
       if (!active || !result || processingRef.current) return;
       processingRef.current = true;
       try {
-        const response = await fetch("/api/teacher/group-check-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId, qrValue: result.getText() }) });
+        const response = await fetch("/teacher/api/group-check-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId, qrValue: result.getText() }) });
         const data = await response.json() as { error?: string; duplicate?: boolean; student?: CheckIn };
         if (!response.ok || !data.student) {
           setTone("error"); setMessage(data.error || "This QR code could not be checked in.");
