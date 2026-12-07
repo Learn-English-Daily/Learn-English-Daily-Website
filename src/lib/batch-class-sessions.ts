@@ -70,6 +70,7 @@ export type BatchClassSessionDocument = {
   attendanceMarkedAt?: Date;
   attendanceMarkedBy?: string;
   selfCheckIns?: BatchSelfCheckIn[];
+  selfCheckInOpensAtStart?: boolean;
   rescheduleRequested?: boolean;
   rescheduleRequestReason?: string;
   rescheduleRequestedAt?: Date;
@@ -100,6 +101,13 @@ export function hasBatchClassEnded(session: Pick<BatchClassSessionDocument, "ses
   if (!endValue) return false;
   const endTime = new Date(endValue).getTime();
   return Number.isFinite(endTime) && endTime <= now.getTime();
+}
+
+export function hasBatchClassStarted(session: Pick<BatchClassSessionDocument, "sessionDate" | "startTime">, now = new Date()) {
+  const startValue = session.sessionDate && session.startTime ? `${session.sessionDate}T${session.startTime}:00+07:00` : "";
+  if (!startValue) return false;
+  const startTime = new Date(startValue).getTime();
+  return Number.isFinite(startTime) && startTime <= now.getTime();
 }
 
 const weekdayAliases: Record<string, number> = {

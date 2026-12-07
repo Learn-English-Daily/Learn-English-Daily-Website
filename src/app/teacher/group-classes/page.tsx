@@ -11,7 +11,7 @@ import { ActionFeedbackForm } from "@/components/admin/action-feedback-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { assessmentAttendanceStatuses, getBatchesCollectionName } from "@/lib/assessments";
-import { getBatchClassSessionsCollectionName, hasBatchClassEnded, type BatchClassSessionDocument } from "@/lib/batch-class-sessions";
+import { getBatchClassSessionsCollectionName, hasBatchClassEnded, hasBatchClassStarted, type BatchClassSessionDocument } from "@/lib/batch-class-sessions";
 import { getBatchAttendanceRoster } from "@/lib/batch-attendance-roster";
 import { buildBatchCourseProgress, getCourseClassTarget, getJakartaMonthKey } from "@/lib/batch-course-progress";
 import { getMongoDb } from "@/lib/mongodb";
@@ -70,8 +70,9 @@ export default async function TeacherGroupClassesPage() {
       .toArray()
   ]);
   const now = new Date();
-  const open = sessions.filter((session) => session.status === "Scheduled" && hasBatchClassEnded(session, now));
-  const future = sessions.filter((session) => session.status === "Scheduled" && !hasBatchClassEnded(session, now)).reverse();
+  const isOpenForAttendance = (session: BatchClassSessionDocument) => hasBatchClassEnded(session, now) || (session.selfCheckInOpensAtStart === true && hasBatchClassStarted(session, now));
+  const open = sessions.filter((session) => session.status === "Scheduled" && isOpenForAttendance(session));
+  const future = sessions.filter((session) => session.status === "Scheduled" && !isOpenForAttendance(session)).reverse();
   const completed = sessions.filter((session) => session.status === "Completed").slice(0, 12);
   const currentMonthKey = getJakartaMonthKey();
   const rosters = new Map(await Promise.all([...new Set(open.map((session) => session.batchId))].map(async (batchId) =>
