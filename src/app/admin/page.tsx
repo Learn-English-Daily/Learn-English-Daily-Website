@@ -234,8 +234,12 @@ async function getDashboardData(groupOnly: boolean): Promise<DashboardData> {
     .toArray();
   const meetActivityByKey = new Map(meetRecords.map((record) => [record.recordKey || "", record]));
   const meetActivityByAttendance = new Map(meetRecords.filter((record) => record.studentId && record.meetingNumber && record.sessionDate).map((record) => [`${record.studentId}:${record.meetingNumber}:${record.sessionDate}`, record]));
+  const meetActivityForSession = (recordKey: string, sessionDate: string) => {
+    const record = meetActivityByKey.get(recordKey);
+    return record?.sessionDate === sessionDate ? record : null;
+  };
 
-  const todaySessions = [...privateTodaySessions.map((session) => ({ ...session, meetActivity: meetActivityByKey.get(`session:${session.id}`) || meetActivityByAttendance.get(`${session.studentId}:${session.meetingNumber}:${session.sessionDate}`) || null })), ...completedPrivateAttendance.map((session) => ({ ...session, meetActivity: meetActivityByAttendance.get(`${session.studentId}:${session.meetingNumber}:${session.sessionDate}`) || null })), ...groupTodaySessions.map((session) => ({ ...session, meetActivity: meetActivityByKey.get(`batch-session:${session.id.replace("group-", "")}`) || null }))]
+  const todaySessions = [...privateTodaySessions.map((session) => ({ ...session, meetActivity: meetActivityForSession(`session:${session.id}`, session.sessionDate) || meetActivityByAttendance.get(`${session.studentId}:${session.meetingNumber}:${session.sessionDate}`) || null })), ...completedPrivateAttendance.map((session) => ({ ...session, meetActivity: meetActivityByAttendance.get(`${session.studentId}:${session.meetingNumber}:${session.sessionDate}`) || null })), ...groupTodaySessions.map((session) => ({ ...session, meetActivity: meetActivityForSession(`batch-session:${session.id.replace("group-", "")}`, session.sessionDate) }))]
     .sort((a, b) => {
       if (a.timeRecorded !== b.timeRecorded) return a.timeRecorded ? -1 : 1;
       return a.scheduledAt.localeCompare(b.scheduledAt);
