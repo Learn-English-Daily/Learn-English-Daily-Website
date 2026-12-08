@@ -719,12 +719,20 @@ export async function saveBatchClassAttendance(formData: FormData) {
   if (!hasBatchClassEnded(session)) throw new Error("Attendance can only be marked after the class end time (WIB).");
 
   const roster = await getBatchAttendanceRoster(db, session.batchId, session.batchType);
-  if (clean(formData.get("rosterStudentIds")) !== JSON.stringify(roster.map((student) => student.studentId))) {
+  let submittedStudentIds: string[] = [];
+  try {
+    const parsed = JSON.parse(clean(formData.get("rosterStudentIds"))) as unknown;
+    if (Array.isArray(parsed) && parsed.every((studentId) => typeof studentId === "string")) submittedStudentIds = parsed;
+  } catch {}
+  const rosterByStudentId = new Map(roster.map((student) => [student.studentId, student]));
+  const submittedStudentIdSet = new Set(submittedStudentIds);
+  if (submittedStudentIds.length !== roster.length || submittedStudentIdSet.size !== roster.length || submittedStudentIds.some((studentId) => !rosterByStudentId.has(studentId))) {
     throw new Error("Batch students have changed. Refresh the page before marking attendance.");
   }
   if (!roster.length) throw new Error("This batch has no current students to mark attendance for.");
+  const orderedRoster = submittedStudentIds.map((studentId) => rosterByStudentId.get(studentId)!);
 
-  const attendance: BatchAttendanceEntry[] = roster.map((student, index) => {
+  const attendance: BatchAttendanceEntry[] = orderedRoster.map((student, index) => {
     const status = clean(formData.get(`attendance_${index}`));
     if (!isAssessmentAttendanceStatus(status)) throw new Error(`Select attendance for ${student.studentName}.`);
     const ratings = {
