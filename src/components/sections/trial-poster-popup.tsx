@@ -12,12 +12,12 @@ import type { Locale, SiteContent } from "@/lib/content";
 const STORAGE_KEY = "lead-trial-poster-dismissed-at";
 const DISMISS_DURATION = 1000 * 60 * 60 * 24;
 
-export function TrialPosterPopup({ content, locale }: { content: SiteContent; locale: Locale }) {
+export function TrialPosterPopup({ content, locale }: { content: Pick<SiteContent, "cta">; locale: Locale }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
-    if (pathname.includes("/student-registration")) {
+    if (pathname !== `/${locale}` || window.location.hash) {
       return;
     }
 
@@ -26,9 +26,11 @@ export function TrialPosterPopup({ content, locale }: { content: SiteContent; lo
       return;
     }
 
-    const timer = window.setTimeout(() => setOpen(true), 1400);
+    const timer = window.setTimeout(() => {
+      if (!window.location.hash && document.activeElement === document.body && window.scrollY < 80 && window.innerWidth >= 768) setOpen(true);
+    }, 12000);
     return () => window.clearTimeout(timer);
-  }, [pathname]);
+  }, [pathname, locale]);
 
   function rememberDismissal() {
     localStorage.setItem(STORAGE_KEY, String(Date.now()));

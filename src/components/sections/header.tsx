@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale, SiteContent } from "@/lib/content";
 
-export function Header({ locale, content }: { locale: Locale; content: SiteContent }) {
+export function Header({ locale, content }: { locale: Locale; content: Pick<SiteContent, "nav" | "cta"> }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();

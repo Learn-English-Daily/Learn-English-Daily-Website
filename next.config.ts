@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/:area(admin|teacher|parent|finance|ceo|api|games|employee-form|employeform)/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

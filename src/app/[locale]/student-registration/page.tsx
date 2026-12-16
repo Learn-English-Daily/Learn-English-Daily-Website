@@ -9,6 +9,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale: rawLocale } = await params;
   const locale = rawLocale as Locale;
   return {
+    robots: { index: false, follow: false },
     title: locale === "id" ? "Registrasi Siswa | LEAD" : "Student Registration | LEAD",
     description:
       locale === "id"

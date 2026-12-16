@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ProgramLinks } from "./program-links";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { content, iconMap, type Locale } from "@/lib/content";
@@ -37,5 +38,7 @@ export function CoursePicker({ locale }: { locale: Locale }) {
         </Link>;
       })}
     </div>
+    <Link className="mt-8 inline-block font-bold text-lead-blue underline" href={`/${locale}/courses`}>{locale==="id"?"Bandingkan program LEAD":"Compare LEAD programs"}</Link>
+    <ProgramLinks locale={locale}/>
   </section>;
 }

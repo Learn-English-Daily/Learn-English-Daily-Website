@@ -1,3 +1,7 @@
+import { base, seo } from "@/lib/public-seo";
+export async function generateMetadata({params}: {params: Promise<{locale: Locale}>}) {
+  return seo((await params).locale, "");
+}
 import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle2, Mail, MessageCircle } from "lucide-react";
@@ -88,10 +92,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
+    "@graph": [{ "@type": "WebSite", url: base, name: "Learn English Daily", inLanguage: ["en","id"] },
+    { "@type": "EducationalOrganization", "@id": base+"#academy", logo: base+"/images/lead-wordmark-reference.png",
     name: "LEAD (Learn English Daily)",
     url: "https://www.learn-english-daily.com",
-    slogan: "Speak English with Confidence."
+    slogan: "Speak English with Confidence." }]
   };
 
   return (
@@ -116,7 +121,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
           <div className="relative mx-auto aspect-[1.2] w-[92%] max-w-[560px]">
             <div className="absolute inset-0 rotate-6 rounded-[48%_48%_12%_12%] bg-[#ffcf39]"/>
-            <Image src="/images/lead-hero.png" alt={locale === "en" ? "Teacher talking with students in a live English class" : "Guru berbicara dengan siswa di kelas daring"} fill priority sizes="(min-width:1024px) 48vw, 92vw" className="rounded-[48%_48%_12%_12%] object-cover object-[57%_center]"/>
+            <Image src="/images/lead-hero.png" alt={locale === "en" ? "Teacher talking with students in a live English class" : "Guru berbicara dengan siswa di kelas daring"} fill priority sizes="(min-width:1280px) 560px, (min-width:1024px) 44vw, (min-width:640px) 560px, 92vw" className="rounded-[48%_48%_12%_12%] object-cover object-[57%_center]"/>
             <span className="absolute -left-[4%] top-[13%] -rotate-6 rounded-3xl rounded-br-sm bg-[#205bef] px-5 py-3 font-heading text-xl font-extrabold text-white shadow-lg sm:text-3xl">Hello! 👋</span>
             <span className="absolute -right-[4%] bottom-[9%] flex rotate-3 items-center gap-2 rounded-3xl rounded-tl-sm bg-white px-5 py-3 font-bold text-lead-navy shadow-lg sm:text-xl"><AudioLines className="text-blue-600"/>Hi, how are you?</span>
             <svg aria-hidden="true" viewBox="0 0 80 80" className="absolute right-[2%] top-0 w-[15%]" fill="none" stroke="#205bef" strokeWidth="7" strokeLinecap="round"><path d="M10 39L16 8M30 47L59 16M41 65L73 55"/></svg>
@@ -283,7 +288,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       <section id="blog" className="section-pad bg-white">
         <div className="container-shell">
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
+          <h2 className="mb-6 font-heading text-3xl font-bold">{locale === "id" ? "Sumber belajar" : "Learning resources"}</h2><div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
             {copy.resources.map(([title, description, icon]) => (
               <Card key={title} className="p-5">
                 <Icon name={icon} className="h-6 w-6 text-lead-blue" />

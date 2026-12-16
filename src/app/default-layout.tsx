@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   metadataBase: new URL("https://www.learn-english-daily.com"),
   title: "LEAD | Learn English Daily",
   description: "LEAD offers fun and engaging online English classes that help learners communicate confidently in everyday situations.",

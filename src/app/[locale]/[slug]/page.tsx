@@ -1,3 +1,11 @@
+import { pages, seo } from "@/lib/public-seo";
+import { ProgramLinks } from "@/components/sections/program-links";
+import { ApprovedReviews } from "@/components/sections/approved-reviews";
+import { ContactForm } from "@/components/sections/contact-form";
+export async function generateMetadata({params}: {params: Promise<{locale: Locale; slug:string}>}) {
+  const {locale,slug} = await params;
+  return seo(locale,slug);
+}
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -16,15 +24,7 @@ export default async function InfoPage({ params }: { params: Promise<{ locale: s
   const locale = rawLocale as Locale;
   if (!locales.includes(locale) || !allowed.includes(slug as (typeof allowed)[number])) notFound();
   const copy = content[locale];
-  const titles: Record<string, string> = {
-    about: copy.nav[2],
-    courses: copy.nav[1],
-    blog: copy.nav[5],
-    contact: copy.nav[7],
-    review: copy.reviews.title,
-    "privacy-policy": "Privacy Policy",
-    terms: "Terms & Conditions"
-  };
+  const title = pages[slug as keyof typeof pages][locale === "id" ? 1 : 0];
   const body: Record<string, string> = {
     about: copy.pages.about,
     courses: copy.coursesIntro,
@@ -40,8 +40,12 @@ export default async function InfoPage({ params }: { params: Promise<{ locale: s
       <div className="container-shell">
         <Card className="p-8 md:p-10">
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-lead-blue">LEAD</p>
-          <h1 className="mt-4 font-heading text-4xl font-extrabold text-lead-navy">{titles[slug]}</h1>
+          <h1 className="mt-4 font-heading text-4xl font-extrabold text-lead-navy">{title}</h1>
           <p className="mt-5 max-w-3xl text-lg leading-8 text-lead-gray">{body[slug]}</p>
+          {slug === "courses" && <ProgramLinks locale={locale}/>}
+          {slug === "about" && <><p className="my-5">{copy.why.items[1][1]} {copy.why.items[3][1]}</p><Link className="block text-lead-blue underline" href={`/${locale}#teachers`}>{copy.teachersTitle}</Link></>}
+          {slug === "contact" && <div className="mt-6 max-w-xl"><a className="mb-6 block font-bold text-lead-blue" href="https://wa.me/6281578161241">WhatsApp +62 815-7816-1241</a><ContactForm content={copy} locale={locale}/></div>}
+          {slug === "review" && <div className="mt-6 flex gap-4 overflow-x-auto"><ApprovedReviews/></div>}
           {slug === "review" ? (
             <div className="mt-8 grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
               <div className="rounded-lg bg-blue-50 p-6">
@@ -67,17 +71,7 @@ export default async function InfoPage({ params }: { params: Promise<{ locale: s
               ))}
             </div>
           ) : null}
-          {slug === "blog" ? (
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {["5 speaking habits for daily English", "Simple grammar mistakes to fix", "How to speak confidently in class"].map((post) => (
-                <div key={post} className="rounded-lg border border-slate-200 p-5">
-                  <h2 className="font-heading text-lg font-bold text-lead-navy">{post}</h2>
-                  <p className="mt-2 text-sm leading-7 text-lead-gray">Short, practical guidance for building English confidence step by step.</p>
-                </div>
-              ))}
-            </div>
-          ) : null}
-          {slug !== "review" ? (
+          {slug !== "contact" && slug !== "review" ? (
             <Button asChild className="mt-8">
               <Link href={`/${locale}#contact`}>{copy.cta.trial}</Link>
             </Button>
