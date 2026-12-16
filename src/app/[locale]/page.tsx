@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ApprovedReviews } from "@/components/sections/approved-reviews";
 import { ContactForm } from "@/components/sections/contact-form";
-import { MotionDiv, Reveal } from "@/components/sections/motion";
+import { CoursePicker } from "@/components/sections/course-picker";
+import { ArrowUpRight, ArrowDown, AudioLines } from "lucide-react";
+import { Reveal } from "@/components/sections/motion";
 import { ReviewForm } from "@/components/sections/review-form";
 import { content, iconMap, sharedContent, type Locale } from "@/lib/content";
 
@@ -24,15 +26,6 @@ const accentStyles = [
   "bg-violet-50 text-violet-700 border-violet-100",
   "bg-orange-50 text-orange-700 border-orange-100",
   "bg-teal-50 text-teal-700 border-teal-100"
-];
-
-const heroPatternItems = [
-  { label: "ABC", icon: "BookOpen", className: "left-[7%] top-[18%] rotate-[-8deg]" },
-  { label: "Speak", icon: "Mic", className: "right-[9%] top-[17%] rotate-[7deg]" },
-  { label: "Practice", icon: "Target", className: "left-[41%] top-[12%] rotate-[4deg]" },
-  { label: "Grammar", icon: "PenTool", className: "right-[42%] top-[55%] rotate-[-5deg]" },
-  { label: "Listen", icon: "Headphones", className: "left-[12%] bottom-[14%] rotate-[6deg]" },
-  { label: "Words", icon: "Languages", className: "right-[14%] bottom-[18%] rotate-[-7deg]" }
 ];
 
 const teacherAccentStyles = {
@@ -98,96 +91,42 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     "@type": "EducationalOrganization",
     name: "LEAD (Learn English Daily)",
     url: "https://www.learn-english-daily.com",
-    slogan: "Speak English with Confidence.",
-    sameAs: ["https://instagram.com", "https://facebook.com", "https://tiktok.com", "https://youtube.com"]
+    slogan: "Speak English with Confidence."
   };
 
   return (
-    <main id="home">
+    <main id="home" className="[&>section]:scroll-mt-20 [&_h2]:tracking-[-.035em]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <section className="soft-wave relative overflow-hidden bg-[linear-gradient(135deg,#eff6ff_0%,#ffffff_46%,#fff7d6_100%)]">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_22%,rgba(37,99,235,0.14),transparent_24%),radial-gradient(circle_at_86%_18%,rgba(250,204,21,0.22),transparent_22%),radial-gradient(circle_at_72%_82%,rgba(16,185,129,0.12),transparent_24%)]" />
-          {heroPatternItems.map((item) => (
-            <div
-              key={item.label}
-              className={`absolute hidden items-center gap-2 rounded-lg border border-white/80 bg-white/45 px-4 py-3 text-sm font-extrabold text-slate-400/70 shadow-[0_14px_35px_rgba(15,23,42,0.05)] backdrop-blur-sm md:flex ${item.className}`}
-            >
-              <Icon name={item.icon} className="h-5 w-5" />
-              {item.label}
-            </div>
-          ))}
-          <div className="absolute left-[31%] top-[31%] hidden h-24 w-24 rotate-12 rounded-[24px] border-2 border-dashed border-blue-200/70 md:block" />
-          <div className="absolute bottom-[10%] right-[36%] hidden h-20 w-20 -rotate-6 rounded-full border-2 border-dashed border-yellow-300/70 md:block" />
-        </div>
-        <div className="container-shell relative z-10 grid min-h-[calc(100vh-80px)] items-center gap-12 py-16 lg:grid-cols-[1.02fr_0.98fr]">
-          <Reveal>
-            <p className="mb-5 inline-flex rounded-lg border border-blue-100 bg-white px-4 py-2 text-sm font-bold text-lead-blue shadow-[0_8px_24px_rgba(37,99,235,0.08)]">
-              {copy.hero.eyebrow}
-            </p>
-            <h1 className="font-heading text-4xl font-extrabold leading-tight tracking-normal text-lead-navy sm:text-5xl lg:text-6xl">
-              {copy.hero.title}
+      <section className="overflow-hidden bg-[#fffaf0]">
+        <div className="container-shell grid items-center gap-12 py-12 lg:grid-cols-2 lg:gap-8 lg:py-20">
+          <div>
+            <div className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[.16em] text-[#1753cd]"><span className="h-2.5 w-2.5 rounded-full bg-blue-600 ring-4 ring-blue-100"/>{copy.hero.eyebrow}</div>
+            <h1 className="mt-6 font-heading text-[clamp(2.55rem,5.25vw,5rem)] font-extrabold leading-[1.06] tracking-[-.055em] text-lead-navy">
+              {locale === "en" ? "Speak English" : "Bicara Inggris"}<br/>
+              {locale === "en" ? "with " : "lebih "}<span className="relative inline-block text-[#205bef]">{locale === "en" ? "confidence." : "percaya diri."}
+                <svg aria-hidden="true" viewBox="0 0 340 20" className="absolute -bottom-[.22em] left-0 w-full"><path d="M5 15Q158 -5 335 11Q218 6 32 19" fill="#ffca24" stroke="#ffca24" strokeWidth="4" strokeLinecap="round"/></svg>
+              </span>
             </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-8 text-lead-gray">{copy.hero.subtitle}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              {funCopy.pills.map((item, index) => (
-                <span
-                  key={item}
-                  className={`rounded-lg border px-3 py-2 text-xs font-bold ${accentStyles[index]}`}
-                >
-                  {item}
-                </span>
-              ))}
+            <p className="mt-9 max-w-md text-lg leading-8 text-slate-600">{locale === "en" ? "Practice real conversations in live English classes. Get personal feedback from a teacher who knows your goals." : "Latih percakapan sehari-hari di kelas interaktif. Dapatkan masukan langsung dari guru yang memahami tujuanmu."}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-5 font-bold">
+              <Link href="#contact" className="focus-ring inline-flex items-center gap-3 rounded-full bg-[#205bef] px-6 py-4 text-white shadow-[0_5px_0_#103998] transition hover:-translate-y-1">{copy.cta.trial}<ArrowUpRight size={20}/></Link>
+              <Link href="#courses" className="focus-ring inline-flex items-center gap-2 py-3 text-lead-navy hover:text-lead-blue">{copy.cta.courses}<ArrowDown size={18}/></Link>
             </div>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg">
-                <Link href={`/${locale}#contact`}>{copy.cta.trial}</Link>
-              </Button>
-              <Button asChild variant="secondary" size="lg">
-                <Link href={`/${locale}#courses`}>{copy.cta.courses}</Link>
-              </Button>
-            </div>
-            <div className="mt-8 grid gap-3 sm:grid-cols-2">
-              {copy.hero.trust.map((badge, index) => (
-                <div key={badge} className="flex items-center gap-3 rounded-lg border border-white bg-white/90 px-4 py-3 text-sm font-semibold text-lead-navy shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
-                  <CheckCircle2 className="h-5 w-5 text-lead-blue" />
-                  {badge}
-                  <span className={`ml-auto h-2 w-2 rounded-sm ${index % 2 ? "bg-lead-yellow" : "bg-emerald-400"}`} aria-hidden="true" />
-                </div>
-              ))}
-            </div>
-            <p className="mt-6 text-sm font-semibold text-lead-gray">{copy.hero.note}</p>
-          </Reveal>
-          <MotionDiv
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, ease: "easeOut" }}
-            className="relative"
-          >
-            <div className="relative overflow-hidden rounded-lg border-4 border-white bg-white shadow-soft">
-              <Image
-                src="/images/lead-hero.png"
-                alt="Students learning English online with a teacher"
-                width={1200}
-                height={900}
-                priority
-                className="aspect-[4/3] w-full object-cover"
-              />
-              <div className="absolute left-4 top-4 rounded-lg border border-white/80 bg-white/90 px-4 py-3 shadow-soft backdrop-blur">
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-lead-blue">{funCopy.todayQuest}</p>
-                <p className="mt-1 text-sm font-bold text-lead-navy">{funCopy.speakMinutes}</p>
-              </div>
-              <div className="absolute bottom-4 right-4 rounded-lg bg-lead-navy px-4 py-3 text-white shadow-soft">
-                <p className="text-xs font-semibold text-blue-100">{funCopy.confidenceScore}</p>
-                <p className="font-heading text-2xl font-extrabold">+28%</p>
-              </div>
-            </div>
-          </MotionDiv>
+          </div>
+          <div className="relative mx-auto aspect-[1.2] w-[92%] max-w-[560px]">
+            <div className="absolute inset-0 rotate-6 rounded-[48%_48%_12%_12%] bg-[#ffcf39]"/>
+            <Image src="/images/lead-hero.png" alt={locale === "en" ? "Teacher talking with students in a live English class" : "Guru berbicara dengan siswa di kelas daring"} fill priority sizes="(min-width:1024px) 48vw, 92vw" className="rounded-[48%_48%_12%_12%] object-cover object-[57%_center]"/>
+            <span className="absolute -left-[4%] top-[13%] -rotate-6 rounded-3xl rounded-br-sm bg-[#205bef] px-5 py-3 font-heading text-xl font-extrabold text-white shadow-lg sm:text-3xl">Hello! 👋</span>
+            <span className="absolute -right-[4%] bottom-[9%] flex rotate-3 items-center gap-2 rounded-3xl rounded-tl-sm bg-white px-5 py-3 font-bold text-lead-navy shadow-lg sm:text-xl"><AudioLines className="text-blue-600"/>Hi, how are you?</span>
+            <svg aria-hidden="true" viewBox="0 0 80 80" className="absolute right-[2%] top-0 w-[15%]" fill="none" stroke="#205bef" strokeWidth="7" strokeLinecap="round"><path d="M10 39L16 8M30 47L59 16M41 65L73 55"/></svg>
+          </div>
         </div>
+        <div className="bg-[#102858] text-white"><ul className="container-shell grid grid-cols-2 gap-5 py-7 text-sm font-semibold lg:grid-cols-4 lg:text-base">{copy.hero.trust.map(label => <li key={label} className="flex items-center gap-3 lg:justify-center"><CheckCircle2 className="shrink-0 text-yellow-300" size={21}/>{label}</li>)}</ul></div>
       </section>
 
-      <section id="about" className="section-pad bg-white">
+      <CoursePicker locale={locale}/>
+      <section id="about" className="section-pad bg-[#f1f6ff]">
         <div className="container-shell">
           <Reveal className="mx-auto max-w-3xl text-center">
             <p className="font-bold uppercase tracking-[0.16em] text-lead-blue">{copy.why.eyebrow}</p>
@@ -196,8 +135,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {copy.why.items.map(([title, description, icon], index) => (
               <Reveal key={title} delay={index * 0.04}>
-                <Card className={`h-full border-t-4 p-6 transition hover:-translate-y-1 hover:shadow-soft ${accentStyles[index % accentStyles.length]}`}>
-                  <span className="grid h-12 w-12 place-items-center rounded-lg bg-white/80">
+                <Card className={`h-full rounded-3xl border-0 p-7 transition hover:-translate-y-1 hover:shadow-soft bg-white`}>
+                  <span className={`grid h-12 w-12 place-items-center rounded-2xl ${accentStyles[index % accentStyles.length]}` }>
                     <Icon name={icon} />
                   </span>
                   <h3 className="mt-5 font-heading text-xl font-bold text-lead-navy">{title}</h3>
@@ -209,40 +148,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      <section id="courses" className="section-pad bg-[linear-gradient(180deg,#f8fafc_0%,#eef6ff_52%,#fffbea_100%)]">
-        <div className="container-shell">
-          <Reveal className="max-w-3xl">
-            <h2 className="font-heading text-3xl font-bold text-lead-navy sm:text-4xl">{copy.coursesTitle}</h2>
-            <p className="mt-4 text-lg leading-8 text-lead-gray">{copy.coursesIntro}</p>
-          </Reveal>
-          <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {copy.courses.map(([title, description, duration, level, icon], index) => (
-              <Reveal key={title} delay={index * 0.03}>
-                <Card className="flex h-full flex-col overflow-hidden p-0 transition hover:-translate-y-1 hover:shadow-soft">
-                  <div className={`h-2 ${index % 3 === 0 ? "bg-lead-blue" : index % 3 === 1 ? "bg-lead-yellow" : "bg-emerald-400"}`} />
-                  <div className="flex flex-1 flex-col p-6">
-                  <div className="flex items-center justify-between gap-4">
-                    <span className={`grid h-12 w-12 place-items-center rounded-lg border ${accentStyles[index % accentStyles.length]}`}>
-                      <Icon name={icon} />
-                    </span>
-                    <span className="rounded-lg bg-white px-3 py-1 text-xs font-bold text-lead-gray shadow-[0_5px_18px_rgba(15,23,42,0.06)]">{level}</span>
-                  </div>
-                  <h3 className="mt-5 font-heading text-lg font-bold text-lead-navy">{title}</h3>
-                  <p className="mt-3 flex-1 text-sm leading-7 text-lead-gray">{description}</p>
-                  <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-xs font-bold text-lead-blue">{funCopy.skillQuest}</p>
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-semibold">
-                    <span className="text-lead-gray">{duration}</span>
-                    <Link className="text-lead-blue hover:text-blue-700" href={`/${locale}/courses`}>
-                      {copy.cta.learn}
-                    </Link>
-                  </div>
-                  </div>
-                </Card>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
 
       <section className="section-pad bg-white">
         <div className="container-shell grid gap-14 lg:grid-cols-[0.9fr_1.1fr]">
@@ -520,15 +425,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               ))}
             </div>
           </div>
-          {["Quick Links", "Courses", "Resources"].map((heading) => (
+          {[
+            { heading: "LEAD", links: [0, 2, 3, 4] },
+            { heading: locale === "en" ? "Learning" : "Belajar", links: [1, 5, 6] },
+            { heading: copy.nav[7], links: [7] }
+          ].map(({ heading, links }) => (
             <div key={heading}>
               <h3 className="font-heading font-bold text-lead-navy">{heading}</h3>
               <div className="mt-4 grid gap-2 text-sm text-lead-gray">
-                {copy.nav.slice(0, 5).map((item, index) => (
-                  <Link key={item} href={`/${locale}#${index === 1 ? "courses" : "home"}`} className="hover:text-lead-blue">
-                    {item}
-                  </Link>
-                ))}
+                {links.map(i => <Link key={i} href={`#${["home","courses","about","teachers","testimonials","pricing","faq","contact"][i]}`} className="hover:text-lead-blue">{copy.nav[i]}</Link>)}
+                {links.includes(7) && <Link href={`/${locale}/review`} className="hover:text-lead-blue">{locale === "en" ? "Write a review" : "Tulis ulasan"}</Link>}
               </div>
             </div>
           ))}
@@ -546,7 +452,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           aria-label={copy.cta.whatsapp}
           className="focus-ring group relative grid h-16 w-16 place-items-center rounded-full bg-green-500 text-white shadow-[0_18px_40px_rgba(34,197,94,0.42)] transition hover:-translate-y-1 hover:bg-green-600"
         >
-          <span className="absolute inset-0 rounded-full bg-green-400 opacity-70 motion-safe:animate-ping" aria-hidden="true" />
           <span className="absolute inset-0 rounded-full ring-4 ring-green-300/50" aria-hidden="true" />
           <span className="relative grid h-16 w-16 place-items-center rounded-full bg-green-500 transition group-hover:bg-green-600">
             <MessageCircle className="h-7 w-7" />
