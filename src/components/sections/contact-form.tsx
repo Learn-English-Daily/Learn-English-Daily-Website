@@ -42,6 +42,7 @@ export function ContactForm({ content, locale }: { content: SiteContent; locale:
 
       form.reset();
       setSent(true);
+      document.dispatchEvent(new Event("lead:submitted"));
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Unable to submit right now. Please try again.");
     } finally {
