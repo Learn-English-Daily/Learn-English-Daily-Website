@@ -10,8 +10,11 @@ let initialized = false;
 let previous = "";
 
 function tag(...args: unknown[]) {
+  if (!args.length) return;
   const target = window as Window & { dataLayer?: unknown[] };
-  (target.dataLayer ??= []).push(args);
+  // Google tag reads the function's arguments object, not a rest-parameter array.
+  // eslint-disable-next-line prefer-rest-params
+  (target.dataLayer ??= []).push(arguments);
 }
 
 export function PublicAnalytics() {
