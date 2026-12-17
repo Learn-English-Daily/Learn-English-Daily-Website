@@ -32,8 +32,9 @@ export function PublicAnalytics() {
     if (!eligible || !id || choice !== "yes") return;
     if (!initialized) {
       initialized = true;
+      previous = path;
       tag("js", new Date());
-      tag("config", id, { send_page_view: false, allow_google_signals: false,
+      tag("config", id, { allow_google_signals: false,
         allow_ad_personalization_signals: false, page_location: location.origin + path,
         page_referrer: document.referrer ? new URL(document.referrer).origin : "" });
       const script = document.createElement("script");
