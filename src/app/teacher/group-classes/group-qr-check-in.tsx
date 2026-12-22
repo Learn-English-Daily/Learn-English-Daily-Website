@@ -25,13 +25,15 @@ export function GroupQrCheckIn({ sessionId, batchName, meetingNumber, roster, in
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const processingRef = useRef(false);
+  const handledQrValuesRef = useRef(new Set<string>());
   const [running, setRunning] = useState(false);
   const [cameraFacing, setCameraFacing] = useState<"user" | "environment">("environment");
   const [checkIns, setCheckIns] = useState(initialCheckIns);
   const [message, setMessage] = useState("Open the camera when students are ready.");
   const [tone, setTone] = useState<"idle" | "success" | "error">("idle");
 
-  const processQrValue = useCallback(async (qrValue: string) => {
+  const processQrValue = useCallback(async (qrValue: string, fromCamera = false) => {
+    if (fromCamera && handledQrValuesRef.current.has(qrValue)) return;
     if (processingRef.current) return;
     processingRef.current = true;
     try {
@@ -40,18 +42,20 @@ export function GroupQrCheckIn({ sessionId, batchName, meetingNumber, roster, in
       if (!response.ok || !data.student) {
         setTone("error"); setMessage(data.error || "This QR code could not be checked in.");
       } else if (data.duplicate) {
+        handledQrValuesRef.current.add(qrValue);
         setTone("error"); setMessage(`${data.student.studentName} is already checked in.`);
       } else {
+        handledQrValuesRef.current.add(qrValue);
         setCheckIns((current) => current.some((entry) => entry.studentId === data.student?.studentId) ? current : [...current, data.student!]);
-        setTone("success"); setMessage(`${data.student.studentName} — attendance recorded!`);
-        router.refresh();
+        setTone("success"); setMessage(`${data.student.studentName} — attendance recorded! Show the next student's QR code.`);
         try { const context = new AudioContext(); const oscillator = context.createOscillator(); oscillator.frequency.value = 880; oscillator.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + .14); } catch {}
       }
     } catch {
       setTone("error"); setMessage("Connection problem. Keep the manual attendance option as the fallback.");
+    } finally {
+      processingRef.current = false;
     }
-    setTimeout(() => { processingRef.current = false; }, 1300);
-  }, [router, sessionId]);
+  }, [sessionId]);
 
   useEffect(() => {
     if (!running || !videoRef.current) return;
@@ -67,7 +71,7 @@ export function GroupQrCheckIn({ sessionId, batchName, meetingNumber, roster, in
       }
     }, videoRef.current, async (result) => {
       if (!active || !result) return;
-      await processQrValue(result.getText());
+      await processQrValue(result.getText(), true);
     }).then((controls) => { if (active) controlsRef.current = controls; else controls.stop(); }).catch(() => { setTone("error"); setMessage("Camera could not start. Allow camera access or use manual attendance."); setRunning(false); });
     return () => { active = false; controlsRef.current?.stop(); controlsRef.current = null; };
   }, [cameraFacing, processQrValue, running]);
