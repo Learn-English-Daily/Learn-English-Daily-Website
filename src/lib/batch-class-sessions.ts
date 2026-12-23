@@ -110,6 +110,13 @@ export function hasBatchClassStarted(session: Pick<BatchClassSessionDocument, "s
   return Number.isFinite(startTime) && startTime <= now.getTime();
 }
 
+export function hasBatchAttendanceOpened(session: Pick<BatchClassSessionDocument, "sessionDate" | "startTime" | "endTime">, now = new Date()) {
+  const startValue = session.sessionDate && session.startTime ? `${session.sessionDate}T${session.startTime}:00+07:00` : "";
+  const startTime = startValue ? new Date(startValue).getTime() : NaN;
+  if (Number.isFinite(startTime)) return startTime + 30 * 60 * 1000 <= now.getTime();
+  return hasBatchClassEnded(session, now);
+}
+
 const weekdayAliases: Record<string, number> = {
   sun: 0,
   sunday: 0,

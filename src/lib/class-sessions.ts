@@ -71,6 +71,19 @@ export function hasClassSessionEnded(session: Pick<ClassSessionDocument, "sessio
   return Number.isFinite(endTime) && endTime <= now.getTime();
 }
 
+export function getClassAttendanceOpensAt(scheduledAt?: string, endsAt?: string) {
+  const start = scheduledAt ? new Date(scheduledAt).getTime() : NaN;
+  if (Number.isFinite(start)) return new Date(start + 30 * 60 * 1000).toISOString();
+  const end = endsAt ? new Date(endsAt).getTime() : NaN;
+  return Number.isFinite(end) ? new Date(end).toISOString() : "";
+}
+
+export function hasClassAttendanceOpened(session: Pick<ClassSessionDocument, "scheduledAt" | "sessionDate" | "startTime" | "endsAt" | "endTime">, now = new Date()) {
+  const start = session.scheduledAt || getScheduledAt(session.sessionDate || "", session.startTime || "");
+  const opensAt = getClassAttendanceOpensAt(start, session.endsAt || getSessionEndAt(session.sessionDate || "", session.endTime || ""));
+  return Boolean(opensAt) && new Date(opensAt).getTime() <= now.getTime();
+}
+
 export function getComputedClassSessionStatus({
   status,
   scheduledAt,

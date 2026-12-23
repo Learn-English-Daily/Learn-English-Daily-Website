@@ -23,9 +23,11 @@ import {
   type MeetingAssessmentInput
 } from "@/lib/assessments";
 import { getRecordBillingPeriod } from "@/lib/billing-periods";
-import { getBatchClassSessionsCollectionName, hasBatchClassEnded, type BatchClassSessionDocument } from "@/lib/batch-class-sessions";
+import { getBatchClassSessionsCollectionName, hasBatchAttendanceOpened, hasBatchClassEnded, type BatchClassSessionDocument } from "@/lib/batch-class-sessions";
 import {
   getClassSessionsCollectionName,
+  getClassAttendanceOpensAt,
+  getScheduledAt,
   getComputedClassSessionStatus,
   type ClassSessionDocument,
   type ComputedClassSessionStatus
@@ -448,6 +450,7 @@ async function getTeacherPortalData(teacherId: string, month: number, year: numb
     const meetingNumber = doc.meetingNumber || 0;
     const period = getRecordBillingPeriod(doc);
     const attendanceKey = `${studentId}:${meetingNumber}:${period.billingPeriod}`;
+    const scheduledAt = doc.scheduledAt || getScheduledAt(doc.sessionDate || "", doc.startTime || "");
 
     if (!activeStudentIds.has(studentId) || doc.status === "Completed" || attendanceKeys.has(attendanceKey)) {
       return [];
@@ -462,11 +465,11 @@ async function getTeacherPortalData(teacherId: string, month: number, year: numb
       classMode: doc.classMode || "Online",
       meetingNumber,
       sessionDate: doc.sessionDate || "",
-      scheduledAt: doc.scheduledAt || "",
+      scheduledAt,
       endsAt: doc.endsAt || "",
       status: getComputedClassSessionStatus({
         status: doc.status,
-        scheduledAt: doc.scheduledAt,
+        scheduledAt,
         endsAt: doc.endsAt,
         hasAttendance: attendanceKeys.has(attendanceKey)
       }),
@@ -926,17 +929,18 @@ function TeacherSessionList({
 
       <div className="mt-5 grid gap-4">
         {groupSessions.map((session) => {
-          const ready = hasBatchClassEnded(session);
+          const ready = hasBatchAttendanceOpened(session);
+          const overdue = hasBatchClassEnded(session);
           return <div key={session._id.toString()} className="rounded-xl border border-blue-200 bg-blue-50/40 p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-heading text-lg font-bold text-lead-navy">{session.batchName}</h3>
               <span className="rounded-lg bg-blue-100 px-3 py-1 text-xs font-bold text-lead-blue">Group Class</span>
-              <span className={`rounded-lg px-3 py-1 text-xs font-bold ${ready ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-700"}`}>{ready ? "Needs Attendance" : "Scheduled"}</span>
+              <span className={`rounded-lg px-3 py-1 text-xs font-bold ${overdue ? "bg-rose-50 text-rose-700" : ready ? "bg-blue-100 text-lead-blue" : "bg-slate-100 text-slate-700"}`}>{overdue ? "Needs Attendance" : ready ? "Attendance Open" : "Scheduled"}</span>
             </div>
             <p className="mt-2 text-sm text-lead-gray">Meeting {session.meetingNumber} / {session.startTime} - {session.endTime} WIB / {session.studentSnapshot.length} students</p>
             <p className="mt-1 text-sm text-lead-gray">{session.program}{session.topic ? ` / ${session.topic}` : ""}</p>
             <Button asChild size="sm" variant="secondary" className="mt-3"><a href={ready ? `/teacher/group-classes#group-session-${session._id.toString()}` : "/teacher/group-classes#group-schedules"}>{ready ? "Mark Group Attendance" : "View Group Class"}</a></Button>
-            {!ready ? <p className="mt-2 text-xs text-lead-gray">Attendance opens after the class ends.</p> : null}
+            {!ready ? <p className="mt-2 text-xs text-lead-gray">Attendance opens 30 minutes after the class starts.</p> : null}
             <RescheduleRequestPanel sessionId={session._id.toString()} sessionType="group" requested={Boolean(session.rescheduleRequested)} reason={session.rescheduleRequestReason || ""} />
           </div>;
         })}
@@ -950,7 +954,8 @@ function TeacherSessionList({
 }
 
 function TeacherSessionCard({ session }: { session: TeacherSession }) {
-  const canMarkAttendance = session.status === "Needs Attendance";
+  const opensAt = getClassAttendanceOpensAt(session.scheduledAt, session.endsAt);
+  const canMarkAttendance = Boolean(opensAt) && new Date(opensAt).getTime() <= Date.now();
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -958,6 +963,7 @@ function TeacherSessionCard({ session }: { session: TeacherSession }) {
         <h3 className="font-heading text-lg font-bold text-lead-navy">{session.studentName}</h3>
         <span className="rounded-lg bg-lead-navy px-3 py-1 text-xs font-bold uppercase text-white">{session.studentId}</span>
         <span className={`rounded-lg px-3 py-1 text-xs font-bold uppercase ${statusClassName(session.status)}`}>{session.status}</span>
+        {canMarkAttendance && session.status === "Scheduled" ? <span className="rounded-lg bg-blue-100 px-3 py-1 text-xs font-bold uppercase text-lead-blue">Attendance Open</span> : null}
         <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold uppercase text-slate-600">{session.classMode}</span>
       </div>
       <p className="mt-2 text-sm font-semibold text-lead-gray">
@@ -985,8 +991,8 @@ function TeacherSessionCard({ session }: { session: TeacherSession }) {
             Save Attendance
           </Button>
         </ActionFeedbackForm> : <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-bold text-amber-900">Attendance opens after class</p>
-          <p className="mt-2 text-sm leading-6 text-amber-800">You can view this meeting now. Attendance will become available after {formatTime(session.endsAt || session.scheduledAt)} WIB.</p>
+          <p className="text-sm font-bold text-amber-900">Attendance opens 30 minutes after the class starts</p>
+          <p className="mt-2 text-sm leading-6 text-amber-800">You can view this meeting now. Attendance will become available at {formatTime(getClassAttendanceOpensAt(session.scheduledAt, session.endsAt))} WIB.</p>
         </div>}
 
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">

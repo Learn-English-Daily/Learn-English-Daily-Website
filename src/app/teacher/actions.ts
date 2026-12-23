@@ -20,11 +20,11 @@ import {
   getBillingPeriodFromDate,
   isBillingPeriodClosed
 } from "@/lib/billing-periods";
-import { getClassSessionsCollectionName, hasClassSessionEnded, type ClassSessionDocument } from "@/lib/class-sessions";
+import { getClassSessionsCollectionName, hasClassAttendanceOpened, type ClassSessionDocument } from "@/lib/class-sessions";
 import {
   getBatchClassSessionsCollectionName,
   getBatchType,
-  hasBatchClassEnded,
+  hasBatchAttendanceOpened,
   buildGroupClassComment,
   type BatchAttendanceEntry,
   type BatchClassSessionDocument
@@ -417,8 +417,8 @@ export async function saveTeacherAttendance(formData: FormData) {
     throw new Error("Class session not found for this teacher");
   }
 
-  if (!hasClassSessionEnded(session)) {
-    throw new Error("Attendance can only be marked after the class end time (WIB).");
+  if (!hasClassAttendanceOpened(session)) {
+    throw new Error("Attendance opens 30 minutes after the class starts (WIB).");
   }
 
   const student = await db.collection<{
@@ -716,7 +716,7 @@ export async function saveBatchClassAttendance(formData: FormData) {
   });
 
   if (!session) throw new Error("Scheduled group class not found for this teacher.");
-  if (!hasBatchClassEnded(session)) throw new Error("Attendance can only be marked after the class end time (WIB).");
+  if (!hasBatchAttendanceOpened(session)) throw new Error("Attendance opens 30 minutes after the class starts (WIB).");
 
   const roster = await getBatchAttendanceRoster(db, session.batchId, session.batchType);
   let submittedStudentIds: string[] = [];

@@ -11,7 +11,7 @@ import { ActionFeedbackForm } from "@/components/admin/action-feedback-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { assessmentAttendanceStatuses, getBatchesCollectionName } from "@/lib/assessments";
-import { getBatchClassSessionsCollectionName, hasBatchClassEnded, hasBatchClassStarted, type BatchClassSessionDocument } from "@/lib/batch-class-sessions";
+import { getBatchClassSessionsCollectionName, hasBatchAttendanceOpened, type BatchClassSessionDocument } from "@/lib/batch-class-sessions";
 import { getBatchAttendanceRoster } from "@/lib/batch-attendance-roster";
 import { buildBatchCourseProgress, getCourseClassTarget, getJakartaMonthKey } from "@/lib/batch-course-progress";
 import { getMongoDb } from "@/lib/mongodb";
@@ -75,7 +75,7 @@ export default async function TeacherGroupClassesPage() {
       .toArray()
   ]);
   const now = new Date();
-  const isOpenForAttendance = (session: BatchClassSessionDocument) => hasBatchClassEnded(session, now) || (session.selfCheckInOpensAtStart === true && hasBatchClassStarted(session, now));
+  const isOpenForAttendance = (session: BatchClassSessionDocument) => hasBatchAttendanceOpened(session, now);
   const open = sessions.filter((session) => session.status === "Scheduled" && isOpenForAttendance(session));
   const future = sessions.filter((session) => session.status === "Scheduled" && !isOpenForAttendance(session)).reverse();
   const completed = sessions.filter((session) => session.status === "Completed").slice(0, 12);
@@ -103,7 +103,7 @@ export default async function TeacherGroupClassesPage() {
 
       <section className="container-shell grid gap-6 py-8">
         <div className="grid gap-3 sm:grid-cols-3">
-          <Metric label="Attendance needed" value={open.length} icon={Users} tone="amber" />
+          <Metric label="Attendance open" value={open.length} icon={Users} tone="amber" />
           <Metric label="Upcoming classes" value={future.length} icon={CalendarDays} tone="blue" />
           <Metric label="Recently completed" value={completed.length} icon={CheckCircle2} tone="green" />
         </div>
@@ -145,7 +145,7 @@ export default async function TeacherGroupClassesPage() {
               <div className="border-b border-blue-100 bg-blue-50 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div><h2 className="font-heading text-xl font-extrabold text-lead-navy">{session.batchName} / Meeting {session.meetingNumber}</h2><p className="mt-1 text-sm text-lead-gray">{displayDate(session.sessionDate)} / {session.startTime} - {session.endTime} WIB / {session.classMode || "Offline"}{session.topic ? ` / ${session.topic}` : ""}</p></div>
-                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Attendance needed</span>
+                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Attendance open</span>
                 </div>
               </div>
               <ActionFeedbackForm action={saveBatchClassAttendance} successMessage="Group attendance and class progress saved." className="p-5">
@@ -176,7 +176,7 @@ export default async function TeacherGroupClassesPage() {
               </ActionFeedbackForm>
             </Card>;
           })}
-          {!open.length ? <Card className="p-8 text-center"><CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" /><h2 className="mt-3 font-heading text-xl font-bold text-lead-navy">No group attendance pending</h2><p className="mt-2 text-sm text-lead-gray">Classes appear here only after their end time.</p></Card> : null}
+          {!open.length ? <Card className="p-8 text-center"><CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" /><h2 className="mt-3 font-heading text-xl font-bold text-lead-navy">No group attendance open</h2><p className="mt-2 text-sm text-lead-gray">Classes appear here 30 minutes after they start.</p></Card> : null}
         </div>
 
         <div id="group-schedules" className="grid scroll-mt-6 gap-5 lg:grid-cols-2">
